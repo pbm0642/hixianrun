@@ -1,0 +1,50 @@
+name: build-decorfix
+
+# 手动触发：Actions 页面 → build-decorfix → Run workflow
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: 取出仓库
+        uses: actions/checkout@v4
+
+      - name: 安装 JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 安装 apktool
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y apktool
+          apktool --version
+
+      - name: 确认 Android SDK 工具
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools" | tail -3
+
+      - name: 构建
+        run: python3 scripts/build.py
+
+      - name: 输出校验信息
+        run: |
+          cd out
+          ls -la
+          sha256sum AiStore-*.apk
+
+      - name: 上传成品
+        uses: actions/upload-artifact@v4
+        with:
+          name: aistore-decorfix
+          path: out/AiStore-*.apk
+          if-no-files-found: error
+          retention-days: 30
